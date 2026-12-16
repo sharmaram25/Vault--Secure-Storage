@@ -1,0 +1,26 @@
+<Window x:Class="Vault.Desktop.SecondFactorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+        Title="TPM second factor" Width="500" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="EnableButton" Style="{DynamicResource AccentButtonStyle}" Content="Enable TPM" MinWidth="110"
+                    Margin="0,0,8,0" Click="Enable_Click" />
+            <Button x:Name="RegenerateButton" Content="New recovery code" MinWidth="110" Margin="0,0,8,0" Click="Regenerate_Click" />
+            <Button x:Name="DisableButton" Content="Disable" MinWidth="96" Margin="0,0,8,0" Click="Disable_Click" />
+            <Button x:Name="CloseButton" Content="Close" IsCancel="True" MinWidth="96" />
+        </StackPanel>
+        <StackPanel>
+            <TextBlock x:Name="StatusText" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0" TextWrapping="Wrap"
+                       Text="With the TPM second factor, the vault key is derived from your master password and a random secret that only this PC's TPM can unwrap. A copied vault file is then useless anywhere else, even against unlimited password guessing. A recovery code lets you unlock on another PC if the TPM is lost." />
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Master password (required to change this setting)" />
+            <PasswordBox x:Name="PasswordBox" />
+            <ProgressBar x:Name="BusyBar" IsIndeterminate="True" Height="4" Margin="0,12,0,0" Visibility="Collapsed" />
+            <TextBlock x:Name="ErrorText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
+        </StackPanel>
+    </DockPanel>
+</Window>

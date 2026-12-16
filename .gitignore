@@ -1,7 +1,6 @@
 # Build results
 [Dd]ebug/
 [Dd]ebugPublic/
-[Rr]elease/
 [Rr]eleases/
 x64/
 x86/
@@ -289,3 +288,10 @@ logs/
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Vault: build outputs and local vault data (never commit a vault, even encrypted)
+artifacts/
+*.vault
+*.vault.bak
+*.vault.lock
+*.anchor

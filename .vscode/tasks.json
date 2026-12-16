@@ -2,19 +2,27 @@
 	"version": "2.0.0",
 	"tasks": [
 		{
-			"label": "Run Vault API",
+			"label": "Run Vault (desktop)",
 			"type": "shell",
 			"command": "dotnet",
-			"args": [
-				"run",
-				"--project",
-				"Vault.API"
-			],
+			"args": ["run", "--project", "Vault.Desktop"],
+			"problemMatcher": ["$msCompile"]
+		},
+		{
+			"label": "Test",
+			"type": "shell",
+			"command": "dotnet",
+			"args": ["test", "Vault.Tests/Vault.Tests.csproj"],
+			"group": { "kind": "test", "isDefault": true },
+			"problemMatcher": ["$msCompile"]
+		},
+		{
+			"label": "Publish (self-contained, verified)",
+			"type": "shell",
+			"command": "pwsh",
+			"args": ["-NoProfile", "-File", "scripts/publish.ps1"],
 			"group": "build",
-			"isBackground": true,
-			"problemMatcher": [
-				"$msCompile"
-			]
+			"problemMatcher": ["$msCompile"]
 		}
 	]
 }

@@ -1,0 +1,60 @@
+<Window x:Class="Vault.Desktop.EntryEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+        Title="Item" Width="580" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="24">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="SaveButton" Style="{DynamicResource AccentButtonStyle}" Content="Save" IsDefault="True"
+                    MinWidth="96" Margin="0,0,8,0" Click="Save_Click" />
+            <Button Content="Cancel" IsCancel="True" MinWidth="96" />
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock Style="{StaticResource FieldLabel}" Margin="0,0,0,6" Text="Type" />
+            <ComboBox x:Name="KindCombo" HorizontalAlignment="Stretch" SelectionChanged="KindCombo_SelectionChanged">
+                <ComboBoxItem Content="Password" />
+                <ComboBoxItem Content="API key" />
+                <ComboBoxItem Content="Secure note" />
+            </ComboBox>
+
+            <TextBlock Style="{StaticResource FieldLabel}" Text="Title" />
+            <TextBox x:Name="TitleBox" MaxLength="256" />
+
+            <StackPanel x:Name="UsernamePanel">
+                <TextBlock x:Name="UsernameLabel" Style="{StaticResource FieldLabel}" Text="Username" />
+                <TextBox x:Name="UsernameBox" MaxLength="512" />
+            </StackPanel>
+
+            <StackPanel x:Name="UrlPanel">
+                <TextBlock x:Name="UrlLabel" Style="{StaticResource FieldLabel}" Text="Website" />
+                <TextBox x:Name="UrlBox" MaxLength="2048" />
+            </StackPanel>
+
+            <StackPanel x:Name="SecretPanel">
+                <TextBlock x:Name="SecretLabel" Style="{StaticResource FieldLabel}" Text="Password" />
+                <DockPanel>
+                    <Button x:Name="GenerateButton" DockPanel.Dock="Right" Content="Generate" Margin="8,0,0,0" Click="Generate_Click" />
+                    <PasswordBox x:Name="SecretBox" MaxLength="16384" PasswordChanged="SecretBox_PasswordChanged" />
+                </DockPanel>
+                <TextBlock x:Name="SecretHint" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                <WrapPanel Margin="0,8,0,0">
+                    <TextBlock Style="{StaticResource Caption}" Text="Generator length" VerticalAlignment="Center" />
+                    <TextBox x:Name="LengthBox" Width="64" Text="24" Margin="8,0,16,0" MaxLength="3" />
+                    <CheckBox x:Name="LowerCheck" Content="a–z" IsChecked="True" MinWidth="0" Margin="0,0,16,0" />
+                    <CheckBox x:Name="UpperCheck" Content="A–Z" IsChecked="True" MinWidth="0" Margin="0,0,16,0" />
+                    <CheckBox x:Name="DigitsCheck" Content="0–9" IsChecked="True" MinWidth="0" Margin="0,0,16,0" />
+                    <CheckBox x:Name="SymbolsCheck" Content="!#$%" IsChecked="True" MinWidth="0" />
+                </WrapPanel>
+            </StackPanel>
+
+            <TextBlock x:Name="NotesLabel" Style="{StaticResource FieldLabel}" Text="Notes" />
+            <TextBox x:Name="NotesBox" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+                     Height="150" VerticalScrollBarVisibility="Auto" UndoLimit="20" />
+
+            <TextBlock x:Name="ErrorText" Style="{StaticResource ErrorText}" Margin="0,12,0,0" />
+        </StackPanel>
+    </DockPanel>
+</Window>
