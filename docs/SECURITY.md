@@ -11,7 +11,7 @@ reflects the code in this repository; where a claim is enforced by a test, the t
 
 | Threat | Mitigation |
 |---|---|
-| Theft or copying of the vault file (lost laptop, backup leak, cloud upload) | Argon2id + cascade AEAD. Offline guessing costs about 1 s and 512 MiB of RAM per guess at the default settings. |
+| Theft or copying of the vault file (lost laptop, backup leak, cloud upload) | Argon2id + cascade AEAD. Offline guessing costs about 1 s and 512 MiB of RAM per guess at the default settings. With the TPM second factor (§2.6), a copied file cannot be attacked at all without this PC's TPM or the recovery code. |
 | Modification of the vault file (bit flips, truncation, appended data, edited header) | Header MAC, two authenticated encryption layers, strict structural checks (`VaultSessionTests`). |
 | Replacing the vault with an older valid copy (undoing a password rotation) | Generation counter + MAC'd rollback anchor (`RollbackTests`). |
 | Two diverged copies swapped in | Fork detection (`RollbackTests.Divergent_copies_…`). |
@@ -107,6 +107,34 @@ Checks run in this order, failing fast and closed:
 
 On startup, libsodium's compile-time constants are also checked against the loaded binary.
 
+### 2.6 TPM second factor
+
+When enabled (the default on PCs with a TPM), a random 256-bit **device secret** is mixed into the key:
+
+```
+root key = BLAKE2b-256(key = Argon2id(password, salt), "VaultHWKeyv1" ‖ device secret)
+```
+
+The device secret is stored in the header slot twice, never in the clear:
+
+1. **TPM wrap:** RSA-OAEP-SHA256 under an RSA-2048 key created **inside the TPM** through the Windows "Microsoft
+   Platform Crypto Provider". The key is non-exportable and bound to this TPM and Windows user.
+2. **Recovery wrap:** XChaCha20-Poly1305 under `BLAKE2b-256(key = recovery code, "VaultRecoveryKEK" ‖ vault id)`,
+   where the recovery code has 160 random bits. It is shown once, as 32 Crockford base-32 characters.
+
+Unlocking therefore needs **the password and the TPM**, or **the password and the recovery code**. Properties:
+
+- A copy of the vault file (backup, cloud, stolen disk image) is useless elsewhere, even with a weak password and
+  unlimited guessing. Password guessing is only possible on this PC as this Windows user, at Argon2id speed.
+- **Quantum:** RSA is not quantum-safe, but the TPM is an *added* factor. Breaking the wrap only reduces an attacker
+  to the password-only case, which keeps its full symmetric, post-quantum strength. The combination is never weaker
+  than the password alone.
+- Not protection against malware running as you **on this PC**: it can use the TPM key just as Vault does. The TPM
+  factor is device binding, not user presence.
+- Enabling the factor, rotating the recovery code and changing the password all delete the `.bak` file, which
+  would otherwise remain readable under the old factors. Re-binding to a new PC's TPM keeps the device secret and the
+  recovery code. Disabling the factor deletes the TPM key.
+
 ## 3. File format
 
 All integers are little-endian.
@@ -116,7 +144,7 @@ offset size  field
    0    8   magic 89 56 4C 54 0D 0A 1A 0A   ("\x89VLT\r\n\x1A\n": detects text-mode corruption)
    8    2   format version = 1
   10    1   cipher suite = 1  (Argon2id / AES-256-GCM ∘ XChaCha20-Poly1305 / BLAKE2b)
-  11    1   flags = 0
+  11    1   flags (bit 0: TPM slot follows the fixed header)
   12    4   Argon2id passes
   16    4   Argon2id memory (KiB)
   20   16   Argon2id salt
@@ -125,8 +153,9 @@ offset size  field
   60    8   saved-at (Unix ms)
   68   24   nonce
   92    4   ciphertext length
-  96   32   header MAC = BLAKE2b-256(header MAC key, bytes 0–95)
- 128    …   ciphertext = XChaCha20-Poly1305(AES-256-GCM(padded payload))
+  96   32   header MAC = BLAKE2b-256(header MAC key, bytes 0–95 ‖ slot)
+ 128    …   [TPM slot: key name, TPM-wrapped secret, recovery nonce, recovery-wrapped secret]
+   …    …   ciphertext = XChaCha20-Poly1305(AES-256-GCM(padded payload))
 ```
 
 The payload is a length-prefixed binary encoding (`PayloadCodec`):
@@ -235,7 +264,7 @@ if any step fails.
   outside an allow-list (`libsodium`, `kernel32`, `user32`, `advapi32`, `wer`).
 - **Local storage only.** UNC paths, device paths and mapped network drives are refused before any file-system call
   (`LocalPathPolicy`). Defaults use `%LOCALAPPDATA%`, which does not roam.
-- **OS backstop (optional).** `scripts/Block-VaultNetwork.ps1` adds inbound and outbound Windows Firewall block
+- **OS backstop.** The installer (default option), or `scripts/Block-VaultNetwork.ps1`, adds inbound and outbound Windows Firewall block
   rules for the executable.
 - **Dependencies.** At runtime, the only dependency is the official libsodium build (ISC licence, published by its
   author); the .NET runtime is bundled in the self-contained build. `packages.lock.json` pins exact versions and

@@ -1,92 +1,148 @@
-# Vault: offline encrypted vault for Windows
+<div align="center">
 
-A desktop vault for **passwords, API keys and sensitive notes** that never touches the network. Everything is
-stored in one encrypted file on your PC; there is no account, no server, no sync, no telemetry and no update check.
+# 🔐 Vault
 
+### An offline, hardware-bound password vault for Windows
 
-## Security at a glance
+**Passwords · API keys · Secure notes.** One encrypted file on your PC. No account, no cloud, no network.
 
-| Area | What Vault does |
+[![Download for Windows](https://img.shields.io/badge/Download-Windows%20installer-0078D4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/sharmaram25/Vault--Secure-Storage/raw/master/release/Vault-Setup-x64.exe)
+
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-86%20passing-2ea44f)
+![Network](https://img.shields.io/badge/network%20access-none-b31b1b)
+![Crypto](https://img.shields.io/badge/crypto-libsodium%20%2B%20TPM%202.0-6f42c1)
+
+</div>
+
+---
+
+Most password managers ask you to trust a server. **Vault doesn't have one.** It is a native Windows app that keeps
+your secrets in a single encrypted file. The app contains no networking code, and an automated test enforces that.
+With a TPM, the file is also bound to your PC's hardware, so a stolen copy can't be opened anywhere else, even by
+someone willing to guess passwords forever.
+
+## ✨ Highlights
+
+| | |
 |---|---|
-| **Key derivation** | Argon2id (memory-hard). Default 512 MiB, 3 passes (~1 s); presets from 256 MiB to 1 GiB. Random 128-bit salt. |
-| **Encryption** | Cascade: **AES-256-GCM inside XChaCha20-Poly1305**, with independent 256-bit keys and a fresh AES key for every save. An attacker must break both ciphers. |
-| **Quantum resistance** | No public-key cryptography anywhere, so Shor's algorithm has nothing to attack. 256-bit symmetric keys keep ~128-bit security against Grover. |
-| **Tamper evidence** | Keyed BLAKE2b header MAC, both AEAD layers authenticate the full header, strict length checks, and **rollback/fork detection** with a generation counter and a MAC'd anchor stored apart from the vault. |
-| **Memory** | Keys and decrypted data live in libsodium guarded memory (outside the GC heap, locked in RAM, guard pages, wiped on free). Secret fields stay *sealed* in memory under a per-session key until you copy or reveal one. The master password never becomes a .NET string. |
-| **Auto-lock** | After inactivity (default 5 min), on Win+L / session disconnect, on sleep or hibernate (keys wiped before suspend), optionally on minimise, and on any unexpected error. |
-| **Clipboard** | Copied via the raw Win32 API, excluded from Clipboard History, Cloud Clipboard and clipboard managers, and cleared automatically (default 20 s). |
-| **Screen** | All windows are excluded from screenshots, screen recording, screen sharing and Windows Recall. |
-| **Process** | Other non-admin processes running as you cannot read or write Vault's memory, inject threads or steal handles. Remote and low-integrity DLLs are blocked, the DLL search order is safe, legacy injection points are disabled, and crash reports stay local. |
-| **Zero network** | No networking code, enforced by a test that inspects the compiled assemblies. Network paths are refused. An optional firewall script adds an OS-level block. |
-| **Start-up checks** | Power-on self-test with known-answer tests (Argon2id, BLAKE2b) and cipher round-trip and tamper checks. Vault refuses to run if they fail. |
-| **Supply chain** | One runtime dependency (official libsodium). Package versions and hashes are pinned in lock files, and nuget.org repository signatures are required. |
+| 🧱 **Two ciphers, not one** | Every save is encrypted with **AES-256-GCM inside XChaCha20-Poly1305**, under independent 256-bit keys. Reading your data means breaking both. |
+| 🔑 **Memory-hard key derivation** | **Argon2id** at 512 MiB and 3 passes by default, so every password guess costs about a second and half a gigabyte of RAM. |
+| 🖥️ **Bound to your hardware** | An optional **TPM second factor**: the key also needs a secret that only this PC's TPM can unwrap. A one-time **recovery code** covers a lost TPM or a new PC. |
+| ⚛️ **Quantum-resistant by design** | No public-key crypto protects the vault, so Shor's algorithm has nothing to break. 256-bit symmetric keys keep about 128-bit strength against Grover. |
+| 🧹 **Secrets don't linger in RAM** | Keys live in locked, guard-paged memory and are wiped on lock. Entries stay encrypted in memory until you copy one. The master password never becomes a .NET string. |
+| 🕵️ **Tamper- and rollback-evident** | Any modified byte is detected. So is swapping in an **older** valid copy of the vault, for example to undo a password change. |
+| 🔒 **Locks itself** | After inactivity, on Win+L, on sleep or hibernate, when minimised, and on any unexpected error. |
+| 📋 **Careful clipboard** | Copies never enter Windows Clipboard History or Cloud Clipboard, and are cleared after 20 seconds. |
+| 🙈 **Invisible to screen capture** | Windows are excluded from screenshots, recordings, screen sharing and **Windows Recall**. |
+| 🛡️ **Hardened process** | Other programs running as you can't read Vault's memory or inject code into it. Crash dumps never leave the PC. |
+| 📴 **Zero network** | No networking code, which a test enforces, plus an optional Windows Firewall block set up by the installer. |
 
-Full design, file format and threat model: **[docs/SECURITY.md](docs/SECURITY.md)**.
+## 🧬 How your data is protected
 
-## Requirements
+```mermaid
+flowchart LR
+    PW["Master password"] -->|"Argon2id · 512 MiB · 3 passes"| PK["Password key"]
+    TPM["This PC's TPM"] -->|"unwraps (RSA-OAEP)"| DS["Device secret · 256-bit"]
+    RC["Recovery code"] -.->|"only if TPM is unavailable"| DS
+    PK --> MIX{{"BLAKE2b"}}
+    DS --> MIX
+    MIX --> ROOT["Root key"]
+    ROOT -->|"BLAKE2b KDF"| K1["XChaCha20-Poly1305 key"]
+    ROOT -->|"BLAKE2b KDF"| K2["AES-256-GCM key (fresh per save)"]
+    ROOT -->|"BLAKE2b KDF"| K3["Header MAC key"]
+    K1 --> FILE[("vault file")]
+    K2 --> FILE
+    K3 --> FILE
+```
 
-- Windows 10 version 2004 or later, or Windows 11; x64 or ARM64.
-- To build: the [.NET 10 SDK](https://dotnet.microsoft.com/download). The first build downloads packages from nuget.org; after that, builds and the app itself work fully offline.
+- **Without a TPM factor,** the vault is protected by the password alone, at Argon2id cost.
+- **With it,** an attacker needs your password **and** either your PC's TPM or your recovery code.
+- The TPM only ever **adds** protection: if its RSA wrap were broken, you'd be back to password-only strength, never below.
 
-## Build, test, run
+The full design (key hierarchy, file format, threat model and known limits) is in **[docs/SECURITY.md](docs/SECURITY.md)**.
+
+## ✅ Verified, not just claimed
+
+| Claim | How it's checked |
+|---|---|
+| Any change to the file is detected | Tests flip bits in every header field, the payload and the authentication tags; truncated and extended files are rejected. |
+| Both cipher layers really authenticate | A test re-wraps a tampered AES-GCM layer inside a *valid* XChaCha20 layer, and Vault still rejects it. |
+| Rolling back to an old copy is caught | Rollback and fork tests, including across a master-password change. |
+| Argon2id is correct | A known-answer vector matches an independent pure-C# implementation byte for byte, and is re-checked at every start-up. |
+| The TPM binding works on real hardware | A test creates a real TPM key, opens a bound vault, deletes the key, and confirms the vault no longer opens. |
+| There is no networking code | A test reads the compiled assemblies' metadata and fails on any `System.Net` reference or unexpected native DLL. |
+| Locking wipes everything | Tests check that keys, entries and sealed values are gone after lock. |
+| The file parser is robust | 4,000 fuzzed and mutated payloads; the only outcome is a clean format error. |
+| Other processes can't read its memory | Checked against the running app from a non-admin process: memory read and write, thread injection and handle theft were all denied. |
+| Dependencies can't be swapped | Package hashes are pinned in lock files, and a clean restore requires nuget.org's signatures. |
+
+86 automated tests, plus a cryptographic self-test every time the app starts.
+
+## 🚀 Get started
+
+1. **[Download the installer](https://github.com/sharmaram25/Vault--Secure-Storage/raw/master/release/Vault-Setup-x64.exe)** and run it. It verifies itself after installing.
+   No .NET or other runtime is needed (Windows 10 2004+ or Windows 11, 64-bit).
+2. **Create your vault** with a long master password. Five or more random words is a good choice.
+3. Keep **"Also require this PC's TPM"** ticked, and **write down the recovery code** it shows you once.
+4. Add passwords, API keys and notes. Every change is saved instantly; `Ctrl+L` locks, `Ctrl+F` searches.
+
+> **"Windows protected your PC"?** The installer isn't code-signed yet. Click **More info → Run anyway**, after
+> checking that `Get-FileHash .\Vault-Setup-x64.exe` matches [SHA256SUMS.txt](https://github.com/sharmaram25/Vault--Secure-Storage/raw/master/release/SHA256SUMS.txt)
+
+<details>
+<summary><b>Where is my data, and how do I back it up?</b></summary>
+
+- **Default location:** `%LOCALAPPDATA%\OfflineVault\default.vault`. This folder stays local, unlike Documents and
+  Desktop, which OneDrive often syncs. You can choose any local or removable drive; network locations are refused.
+- **Backup:** copy the `.vault` file; it's fully encrypted. Restoring an older copy shows a *rollback* warning, which
+  is expected.
+- **New PC:** copy the file over, then unlock with your password plus the recovery code. Vault then offers to bind
+  itself to the new PC's TPM.
+- **Uninstalling** removes the app and its firewall rules. It never deletes your vaults.
+
+</details>
+
+## 🛠️ Build from source
+
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download). Only the first build needs internet access, to fetch
+packages; after that, building and running are fully offline.
 
 ```powershell
-dotnet test Vault.Tests/Vault.Tests.csproj     # 78 tests: crypto, tampering, rollback, zeroisation, zero-network, UI load
-dotnet run --project Vault.Desktop             # run from source
-./scripts/publish.ps1                          # locked restore → tests → self-contained build → self-test → SHA256SUMS
-./scripts/Block-VaultNetwork.ps1 -ExePath artifacts/win-x64/Vault.Desktop.exe   # optional, as administrator
+dotnet test Vault.Tests/Vault.Tests.csproj   # 86 tests
+dotnet run --project Vault.Desktop           # run from source
+./scripts/build-installer.ps1                # verified restore → tests → self-contained build → self-test → installer + zip
 ```
 
-`scripts/publish.ps1` produces `artifacts/win-x64/` (or `-Runtime win-arm64`). The output is self-contained: copy the
-folder anywhere, with no .NET install needed. Use the folder, not a single-file build: single-file builds extract native
-DLLs to a temp directory at runtime. `Vault.Desktop.exe --self-test` re-runs the hardening and cryptographic checks
-(exit code 0 = all passed).
+`build-installer.ps1` needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). It writes
+the installer, a portable zip and `SHA256SUMS.txt` to `artifacts/release/`, and copies the installer and its checksum
+into `release/`; commit that folder to update the download link. Add `-Arch arm64` for ARM PCs.
 
-## Using it
-
-1. Start Vault. With no vault at the shown path, it offers to **create** one. Choose a long master password
-   (at least 12 characters; five or more random words is better). **It cannot be recovered.**
-2. Add **passwords**, **API keys** and **secure notes**. Every change is saved immediately and atomically.
-3. **Copy** puts a secret on the clipboard for the configured time. **Reveal** shows it for 20 seconds.
-4. The vault locks itself; `Ctrl+L` locks it now.
-
-**Where data lives.** The default is `%LOCALAPPDATA%\OfflineVault\default.vault`. That folder is local and not
-roamed, unlike Documents or Desktop, which OneDrive often syncs. You can pick any file on a local or removable
-drive; network shares and mapped network drives are refused. Next to the vault you'll see `.bak` (the previous
-version) and, while it's open, `.lock`. Rollback anchors are kept in `%LOCALAPPDATA%\OfflineVault\anchors`.
-
-**Backups.** Copy the `.vault` file; it is fully encrypted. Opening an older backup shows a *rollback* warning,
-which is expected after a restore.
-
-**Changing the master password** re-encrypts the vault with a fresh salt and deletes the `.bak` file. Backups you
-copied elsewhere can still be opened with the old password; delete them if the old password was compromised.
-
-Shortcuts: `Ctrl+L` lock · `Ctrl+F` search · `Ctrl+N` new password.
-
-## Project layout
+## 🧩 Architecture
 
 ```
-Vault.Core/        Cross-platform library: no UI, no networking
-  Crypto/          libsodium bindings, SecureBuffer, Argon2id, XChaCha20-Poly1305, BLAKE2b, MemoryProtector, self-test
-  Storage/         File header, cascade cipher, payload codec, atomic I/O, local-path policy, rollback anchors
-  Session/         VaultSession (unlock/lock/save), AutoLockTimer
-  Model/           Entries, drafts, settings
-  Security/        Password generator
-Vault.Desktop/     WPF app: windows, secure clipboard, screen-capture exclusion, process hardening
-Vault.Tests/       xUnit tests
-scripts/           publish.ps1, Block-VaultNetwork.ps1
+Vault.Core/        Cross-platform engine: no UI, no networking
+  Crypto/          libsodium bindings, guarded memory, Argon2id, XChaCha20-Poly1305, BLAKE2b, TPM keys, self-test
+  Storage/         File header and TPM slot, cascade cipher, payload format, atomic writes, rollback anchors
+  Session/         Unlock / lock / save, auto-lock timer
+Vault.Desktop/     WPF app (Fluent UI): secure clipboard, capture exclusion, process hardening
+Vault.Tests/       xUnit: crypto, tampering, rollback, TPM, zeroisation, zero-network, UI
+installer/         Inno Setup installer
+scripts/           build-installer.ps1, publish.ps1, Block-VaultNetwork.ps1
 docs/SECURITY.md   Threat model, cryptographic design, file format
 ```
 
-## Migrating from the web version
+**Built with:** C# / .NET 10 · WPF · libsodium 1.0.22 · Windows CNG and TPM 2.0 · AES-NI via CNG · xUnit · Inno Setup
 
-The previous version is in git history (`git log`), but it is not safe to keep using:
+## ⚖️ What Vault can't protect against
 
-- The web client sent secret **content to Supabase in plaintext**. The project URL and anon key were hard-coded in the
-  client. **Export anything you need from that Supabase project, then delete the project** (or at least the `secrets`
-  table).
-- The API encrypted with a **hard-coded AES key** (AES-CBC, no MAC). That key is in the repository, so any
-  `vault.db` created by it, including the one that was committed, should be treated as plaintext.
+No vault can protect you from malware running as **administrator**, a **keylogger** active while you type, or
+someone who has both your password and your recovery code. Values you choose to *reveal* on screen briefly exist as
+ordinary .NET strings. All of this is detailed in [docs/SECURITY.md](docs/SECURITY.md). Vault has not been
+independently audited.
 
-There is no automatic importer; re-enter items through the app. If the repository has ever been public, consider
-rewriting history to remove the old `vault.db` and secrets.
+---
+
+<sub>Vault began as a Blazor + Supabase web app and was rebuilt from scratch as an offline desktop vault. The earlier
+versions are in the git history and should not be used.</sub>
