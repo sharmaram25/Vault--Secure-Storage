@@ -1,8 +1,0 @@
-C:\Users\sharm\OneDrive\Desktop\Web Projects\Vault\Vault.Tests\bin\Debug\net8.0\CoverletSourceRootsMapping_Vault.Tests
-C:\Users\sharm\OneDrive\Desktop\Web Projects\Vault\Vault.Tests\obj\Debug\net8.0\Vault.Tests.csproj.AssemblyReference.cache
-C:\Users\sharm\OneDrive\Desktop\Web Projects\Vault\Vault.Tests\obj\Debug\net8.0\MvcTestingAppManifest.json
-C:\Users\sharm\OneDrive\Desktop\Web Projects\Vault\Vault.Tests\obj\Debug\net8.0\Vault.Tests.GeneratedMSBuildEditorConfig.editorconfig
-C:\Users\sharm\OneDrive\Desktop\Web Projects\Vault\Vault.Tests\obj\Debug\net8.0\Vault.Tests.AssemblyInfoInputs.cache
-C:\Users\sharm\OneDrive\Desktop\Web Projects\Vault\Vault.Tests\obj\Debug\net8.0\Vault.Tests.AssemblyInfo.cs
-C:\Users\sharm\OneDrive\Desktop\Web Projects\Vault\Vault.Tests\obj\Debug\net8.0\Vault.Tests.csproj.CoreCompileInputs.cache
-C:\Users\sharm\OneDrive\Desktop\Web Projects\Vault\Vault.Tests\obj\Debug\net8.0\Vault.Tests.sourcelink.json
